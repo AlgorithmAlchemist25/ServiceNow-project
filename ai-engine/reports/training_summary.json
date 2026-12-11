@@ -1,0 +1,211 @@
+{
+  "generated_at_utc": "2026-12-11T04:57:12.030527+00:00",
+  "model_type": "TfidfVectorizer + LogisticRegression",
+  "random_seed": 42,
+  "dataset_splits_used": {
+    "train_rows": 209,
+    "train_real": 27,
+    "train_synthetic": 182,
+    "validation_rows": 57,
+    "validation_real": 24,
+    "validation_synthetic": 33,
+    "test_rows": 51,
+    "test_real": 14,
+    "test_synthetic": 37
+  },
+  "best_hyperparameters": {
+    "ngram_range": [
+      1,
+      2
+    ],
+    "sublinear_tf": false,
+    "min_df": 2,
+    "C": 2.0,
+    "class_weight": "balanced",
+    "vocab_size": 542,
+    "val_accuracy": 0.7719,
+    "val_macro_f1": 0.7536,
+    "val_weighted_f1": 0.7652
+  },
+  "top_5_validation_candidates": [
+    {
+      "ngram_range": [
+        1,
+        2
+      ],
+      "sublinear_tf": false,
+      "min_df": 2,
+      "C": 2.0,
+      "class_weight": "balanced",
+      "vocab_size": 542,
+      "val_accuracy": 0.7719,
+      "val_macro_f1": 0.7536,
+      "val_weighted_f1": 0.7652
+    },
+    {
+      "ngram_range": [
+        1,
+        2
+      ],
+      "sublinear_tf": true,
+      "min_df": 2,
+      "C": 2.0,
+      "class_weight": "balanced",
+      "vocab_size": 542,
+      "val_accuracy": 0.7719,
+      "val_macro_f1": 0.7536,
+      "val_weighted_f1": 0.7652
+    },
+    {
+      "ngram_range": [
+        1,
+        2
+      ],
+      "sublinear_tf": true,
+      "min_df": 2,
+      "C": 5.0,
+      "class_weight": "balanced",
+      "vocab_size": 542,
+      "val_accuracy": 0.7719,
+      "val_macro_f1": 0.7536,
+      "val_weighted_f1": 0.7652
+    },
+    {
+      "ngram_range": [
+        1,
+        2
+      ],
+      "sublinear_tf": false,
+      "min_df": 2,
+      "C": 5.0,
+      "class_weight": "balanced",
+      "vocab_size": 542,
+      "val_accuracy": 0.7544,
+      "val_macro_f1": 0.734,
+      "val_weighted_f1": 0.7451
+    },
+    {
+      "ngram_range": [
+        1,
+        2
+      ],
+      "sublinear_tf": false,
+      "min_df": 2,
+      "C": 10.0,
+      "class_weight": "balanced",
+      "vocab_size": 542,
+      "val_accuracy": 0.7544,
+      "val_macro_f1": 0.734,
+      "val_weighted_f1": 0.7451
+    }
+  ],
+  "validation_metrics": {
+    "accuracy": 0.7719,
+    "macro_precision": 0.8366,
+    "macro_recall": 0.7611,
+    "macro_f1": 0.7536,
+    "weighted_precision": 0.835,
+    "weighted_recall": 0.7719,
+    "weighted_f1": 0.7652
+  },
+  "test_metrics": {
+    "accuracy": 0.7843,
+    "macro_precision": 0.83,
+    "macro_recall": 0.8056,
+    "macro_f1": 0.794,
+    "weighted_precision": 0.8212,
+    "weighted_recall": 0.7843,
+    "weighted_f1": 0.7793
+  },
+  "official_source_test_in_scope_diagnostic_only": {
+    "count": 11,
+    "accuracy": 0.9091,
+    "per_row": [
+      {
+        "record_id": "uc_test_14",
+        "true": "EXAMINATION",
+        "pred": "EXAMINATION",
+        "text": "The maximum obtainable grade point for the Improvement Exam of any course has been set to 3.5. It should be increased to 4.00."
+      },
+      {
+        "record_id": "uc_test_74",
+        "true": "EXAMINATION",
+        "pred": "EXAMINATION",
+        "text": "The quiz questions often do not align with the lecture material, which unfairly puts students at a disadvantage and reflects poor planning or oversight by the course organizers."
+      },
+      {
+        "record_id": "uc_test_88",
+        "true": "EXAMINATION",
+        "pred": "EXAMINATION",
+        "text": "The maximum obtainable grade point for the Improvement Exam of any course has been set to 3.5. It should be increased to 4.00. Needs attention."
+      },
+      {
+        "record_id": "uc_test_148",
+        "true": "EXAMINATION",
+        "pred": "EXAMINATION",
+        "text": "The quiz questions regularly do not align with the lecture material, which inequitably puts students at a setback and reflects inadequate planning or oversight by the course organizers."
+      },
+      {
+        "record_id": "uc_test_162",
+        "true": "EXAMINATION",
+        "pred": "FINANCIAL AID",
+        "text": "The maximum obtainable grade point for the Improvement Exam of any course has been set to 3.5. It should be increased to 4.00. Requesting a quick check."
+      },
+      {
+        "record_id": "uc_test_236",
+        "true": "EXAMINATION",
+        "pred": "EXAMINATION",
+        "text": "The maximum obtainable grade point for the Improvement Exam of any course has been set to 3.5. It should be increased to 4.00. This is affecting regular activities."
+      },
+      {
+        "record_id": "uc_test_296",
+        "true": "EXAMINATION",
+        "pred": "EXAMINATION",
+        "text": "The quiz questions frequently do not align with the lecture material, which in an unfair way puts students at a setback and reflects inadequate planning or oversight by the course organizers."
+      },
+      {
+        "record_id": "uc_test_329",
+        "true": "ACCOUNTS",
+        "pred": "ACCOUNTS",
+        "text": "Different staff members provide conflicting fee information."
+      },
+      {
+        "record_id": "uc_test_335",
+        "true": "ACCOUNTS",
+        "pred": "ACCOUNTS",
+        "text": "Duplicate charges appeared in some student accounts."
+      },
+      {
+        "record_id": "uc_test_345",
+        "true": "ACCOUNTS",
+        "pred": "ACCOUNTS",
+        "text": "Students cannot check payment history easily."
+      },
+      {
+        "record_id": "uc_test_346",
+        "true": "ACCOUNTS",
+        "pred": "ACCOUNTS",
+        "text": "Staff availability is limited during peak payment time"
+      }
+    ]
+  },
+  "categories_with_insufficient_real_examples": [
+    "ACADEMIC ADVISING (train real=1, val real=4, test real=0)",
+    "ADMINISTRATION (train real=0, val real=0, test real=4)",
+    "EXAMINATION (train real=0, val real=8, test real=4)",
+    "FINANCIAL AID (train real=0, val real=0, test real=0)",
+    "HOSTEL SUPPORT (train real=0, val real=0, test real=0)",
+    "LEARNING SUPPORT (train real=0, val real=0, test real=0)",
+    "TRANSPORT (train real=0, val real=4, test real=0)",
+    "WELLBEING SUPPORT (train real=0, val real=0, test real=0)"
+  ],
+  "categories_unreliable_or_low_support": [
+    "ACADEMIC ADVISING (test_f1=0.800, test_support=4, train_real=1)",
+    "EXAMINATION (test_f1=0.500, test_support=8, train_real=0)",
+    "FINANCIAL AID (test_f1=0.857, test_support=4, train_real=0)",
+    "HOSTEL SUPPORT (test_f1=1.000, test_support=4, train_real=0)",
+    "TRANSPORT (test_f1=1.000, test_support=4, train_real=0)",
+    "WELLBEING SUPPORT (test_f1=0.545, test_support=4, train_real=0)"
+  ],
+  "production_ready": false
+}

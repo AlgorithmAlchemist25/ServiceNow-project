@@ -1,0 +1,75 @@
+{
+  "pii_regression_tests": {
+    "total": 18,
+    "passed": 18,
+    "all_passed": true
+  },
+  "actual_downloaded_records_per_dataset": {
+    "university_complaints": 332,
+    "student_help": 1000,
+    "banking77": 13083,
+    "customer_support": 0
+  },
+  "total_external_records_inspected": 14415,
+  "total_records_excluded": 14081,
+  "excluded_by_reason": {
+    "irrelevant_banking_intent": 11500,
+    "unclear_dataset_license_no_redistribution": 1000,
+    "supplementary_cap_reached_to_prevent_domain_skew": 795,
+    "banking_specific_retail_currency_or_faq_noise": 408,
+    "banking77_test_split_not_needed_for_supplementary_pool": 320,
+    "length_outside_supplementary_window": 36,
+    "duplicate_or_near_duplicate_leakage_with_official_test": 17,
+    "exact_duplicate_text": 5
+  },
+  "external_records_mapped_pre_dedup": 356,
+  "records_requiring_manual_review_remaining": 13,
+  "duplicate_and_leakage_records_removed": 22,
+  "near_duplicate_pairs_clustered": 259,
+  "paraphrase_clusters_multi_record": 47,
+  "synthetic_records_in_final_dataset": 312,
+  "final_unified_dataset_size": 646,
+  "splits": {
+    "unified_total": 646,
+    "train": 209,
+    "validation": 57,
+    "test": 51,
+    "official_source_test": 59,
+    "official_source_test_reviewed": 59,
+    "multi_concern": 31,
+    "unclear_examples": 239,
+    "zero_leakage": true,
+    "warnings": []
+  },
+  "records_per_uniguide_category": {
+    "OUT_OF_SCOPE": 227,
+    "ACCOUNTS": 72,
+    "NEEDS_CLARIFICATION": 57,
+    "EXAMINATION": 47,
+    "ACADEMIC ADVISING": 33,
+    "TRANSPORT": 32,
+    "ADMINISTRATION": 32,
+    "MULTI_CONCERN": 31,
+    "LEARNING SUPPORT": 28,
+    "FINANCIAL AID": 28,
+    "HOSTEL SUPPORT": 28,
+    "WELLBEING SUPPORT": 28,
+    "UNKNOWN": 3
+  },
+  "records_per_source": {
+    "uniguide_synthetic": 312,
+    "university_complaints": 310,
+    "banking77": 24
+  },
+  "multi_concern_records": 31,
+  "unclear_records": 239,
+  "license_restrictions": {
+    "university_complaints": "approved_cc_by_4_0_with_attribution",
+    "student_help": "restricted_unclear_license_inspection_only",
+    "banking77": "approved_cc_by_4_0_with_attribution_selective_domain",
+    "customer_support": "pending_kaggle_license_verification"
+  },
+  "missing_datasets_or_download_errors": {
+    "customer_support": "missing_manual_download_required"
+  }
+}

@@ -1,0 +1,171 @@
+{
+  "metadata": {
+    "version": "1.0.0",
+    "policy": "Conservative mapping policy for UniGuide. Uncertain records are routed to manual review or unclear_examples.csv rather than forcefully labelled.",
+    "approved_categories": [
+      "ACADEMIC ADVISING",
+      "LEARNING SUPPORT",
+      "FINANCIAL AID",
+      "ACCOUNTS",
+      "EXAMINATION",
+      "ADMINISTRATION",
+      "HOSTEL SUPPORT",
+      "TRANSPORT",
+      "WELLBEING SUPPORT"
+    ],
+    "handling_states": [
+      "OUT_OF_SCOPE",
+      "UNKNOWN",
+      "NEEDS_CLARIFICATION",
+      "MULTI_CONCERN"
+    ]
+  },
+  "sources": {
+    "university_complaints": {
+      "source_url": "https://huggingface.co/datasets/alaminxpro/university-students-complaints",
+      "license": "CC BY 4.0",
+      "inclusion_status": "included_with_attribution",
+      "label_mappings": [
+        {
+          "original_source_label": "Academic",
+          "uniguide_target_category": "TEXT_DEPENDENT (ACADEMIC ADVISING | EXAMINATION | NEEDS_CLARIFICATION)",
+          "mapping_explanation": "Examined complaint text and Primary_Department/Aspects. Quiz, grade point, improvement exam, and result complaints map to EXAMINATION. Adviser, thesis supervisor, routine/scheduling, and course academic advising complaints map to ACADEMIC ADVISING. General institutional feedback (teacher quality, research facilities, semester break policy, event scheduling) is flagged NEEDS_CLARIFICATION for review.",
+          "confidence_or_review_requirement": "medium_to_high_with_text_rules",
+          "inclusion_status": "included_conservative"
+        },
+        {
+          "original_source_label": "Finance",
+          "uniguide_target_category": "TEXT_DEPENDENT (ACCOUNTS | FINANCIAL AID | ADMINISTRATION | OUT_OF_SCOPE)",
+          "mapping_explanation": "Examined complaint text. Scholarship adjustment complaints map to FINANCIAL AID. Studentship certificate fee complaints (Primary_Department=Registrar) map to ADMINISTRATION. Fee payment portal, late fee, receipt, installment, and refund complaints map to ACCOUNTS. Student-organizer event fee complaints map to OUT_OF_SCOPE.",
+          "confidence_or_review_requirement": "high_with_text_rules",
+          "inclusion_status": "included_conservative"
+        },
+        {
+          "original_source_label": "Administrative",
+          "uniguide_target_category": "TEXT_DEPENDENT (ADMINISTRATION | NEEDS_CLARIFICATION | OUT_OF_SCOPE)",
+          "mapping_explanation": "Only document/certificate/ID/student-record complaints map to ADMINISTRATION. Proctorial/Counseling harassment reports are routed to NEEDS_CLARIFICATION for urgent human triage (never auto-diagnosed). Library noise/overcrowding, prayer room, canteen teacup size, and wheelchair requests are flagged OUT_OF_SCOPE for UniGuide's 9-category scope.",
+          "confidence_or_review_requirement": "review_required_for_ambiguous",
+          "inclusion_status": "included_conservative"
+        },
+        {
+          "original_source_label": "Technical",
+          "uniguide_target_category": "TEXT_DEPENDENT (TRANSPORT | EXAMINATION | OUT_OF_SCOPE)",
+          "mapping_explanation": "UniGuide's 9-category scope has no dedicated IT category. Wi-Fi, projectors, HDMI cables, and laggy lab computers map to OUT_OF_SCOPE. However, text-level inspection shows bus location/tracking complaints (Primary_Department=Transport & Parking) belong to TRANSPORT, and IUMS result portal issues on result day (Aspects=Examination) belong to EXAMINATION.",
+          "confidence_or_review_requirement": "high_with_text_rules",
+          "inclusion_status": "included_conservative"
+        },
+        {
+          "original_source_label": "Infrastructure",
+          "uniguide_target_category": "TEXT_DEPENDENT (HOSTEL SUPPORT | NEEDS_CLARIFICATION | OUT_OF_SCOPE)",
+          "mapping_explanation": "Infrastructure maps to HOSTEL SUPPORT only when the complaint text is actually hostel-related. Non-hostel campus facility maintenance (washrooms, classroom ACs/lights, elevators, projectors) maps to OUT_OF_SCOPE. Campus parking complaints (Transport & Parking) map to NEEDS_CLARIFICATION pending university routing configuration.",
+          "confidence_or_review_requirement": "high_conservative",
+          "inclusion_status": "included_conservative"
+        }
+      ]
+    },
+    "student_help": {
+      "source_url": "https://huggingface.co/datasets/King-8/help-request-messages-v2",
+      "license": "UNKNOWN (no license declared on Hugging Face dataset card)",
+      "inclusion_status": "excluded_unclear_license",
+      "limitation_note": "Inspected separately in raw inspection reports. Excluded from the distributable combined dataset because reuse/redistribution permissions are not declared in the dataset card.",
+      "label_mappings": [
+        {
+          "original_source_label": "0 (learning_help)",
+          "uniguide_target_category": "LEARNING SUPPORT",
+          "mapping_explanation": "Collaborative learning concept/skill questions align semantically with Learning Support, but dataset is excluded from distributable output due to unclear license.",
+          "confidence_or_review_requirement": "excluded_due_to_license",
+          "inclusion_status": "excluded_unclear_license"
+        },
+        {
+          "original_source_label": "1 (project_help)",
+          "uniguide_target_category": "LEARNING SUPPORT (requires review)",
+          "mapping_explanation": "Project direction requests in Coding in Color; only academic-learning queries would be relevant, excluded due to unclear license.",
+          "confidence_or_review_requirement": "excluded_due_to_license",
+          "inclusion_status": "excluded_unclear_license"
+        },
+        {
+          "original_source_label": "2 (technical_issue)",
+          "uniguide_target_category": "OUT_OF_SCOPE",
+          "mapping_explanation": "Software/Unity/code debugging issues are outside university student support scope and excluded due to unclear license.",
+          "confidence_or_review_requirement": "excluded_due_to_license",
+          "inclusion_status": "excluded_unclear_license"
+        },
+        {
+          "original_source_label": "3 (attendance_issue)",
+          "uniguide_target_category": "ACADEMIC ADVISING (requires review)",
+          "mapping_explanation": "Mostly team meeting/Slack check-in absences rather than formal university attendance shortage; excluded due to unclear license.",
+          "confidence_or_review_requirement": "excluded_due_to_license",
+          "inclusion_status": "excluded_unclear_license"
+        },
+        {
+          "original_source_label": "4 (general_guidance)",
+          "uniguide_target_category": "NEEDS_CLARIFICATION (never auto-assign to WELLBEING SUPPORT)",
+          "mapping_explanation": "Mixed productivity/direction/overwhelm statements; never automatically mapped to Wellbeing Support, and excluded due to unclear license.",
+          "confidence_or_review_requirement": "excluded_due_to_license",
+          "inclusion_status": "excluded_unclear_license"
+        }
+      ]
+    },
+    "banking77": {
+      "source_url": "https://huggingface.co/datasets/PolyAI/banking77",
+      "license": "CC BY 4.0",
+      "inclusion_status": "included_selective_supplementary_domain",
+      "domain_note": "Clearly tagged as banking-domain supplementary language data. Filtered to exclude card/ATM/PIN/retail/FAQ-answer texts and capped to prevent domain imbalance.",
+      "relevant_intents_included": [
+        "pending_transfer",
+        "failed_transfer",
+        "transfer_not_received_by_recipient",
+        "balance_not_updated_after_bank_transfer",
+        "Refund_not_showing_up",
+        "extra_charge_on_statement",
+        "transaction_charged_twice",
+        "declined_transfer"
+      ],
+      "label_mappings": [
+        {
+          "original_source_label": "pending_transfer / failed_transfer / transfer_not_received_by_recipient / balance_not_updated_after_bank_transfer / declined_transfer",
+          "uniguide_target_category": "ACCOUNTS",
+          "mapping_explanation": "Provides natural phrasing for payment pending, failed transfer, transfer not received, and balance not updated. Filtered to exclude bank-specific FAQ replies, foreign wire jargon (SEPA/SWIFT), vacation, and friend transfers.",
+          "confidence_or_review_requirement": "medium_supplementary_banking_domain",
+          "inclusion_status": "included_selective_capped"
+        },
+        {
+          "original_source_label": "Refund_not_showing_up / extra_charge_on_statement / transaction_charged_twice",
+          "uniguide_target_category": "ACCOUNTS",
+          "mapping_explanation": "Provides natural phrasing for refund not received, unexpected extra charge, and duplicate payment charge. Filtered to exclude retail shopping/card-specific phrasing.",
+          "confidence_or_review_requirement": "medium_supplementary_banking_domain",
+          "inclusion_status": "included_selective_capped"
+        },
+        {
+          "original_source_label": "All other 69 banking77 intents (card activation, PIN, ATM, cash withdrawal, KYC, exchange rate, etc.)",
+          "uniguide_target_category": "EXCLUDED_IRRELEVANT_DOMAIN",
+          "mapping_explanation": "Irrelevant retail banking, card delivery, PIN, ATM, and identity verification intents excluded per UniGuide scope.",
+          "confidence_or_review_requirement": "excluded",
+          "inclusion_status": "excluded_irrelevant_domain"
+        }
+      ]
+    },
+    "customer_support": {
+      "source_url": "https://www.kaggle.com/datasets/suraj520/customer-support-ticket-dataset",
+      "license": "UNKNOWN - pending manual download and Kaggle license verification",
+      "inclusion_status": "pending_manual_download",
+      "pii_policy": "All customer PII columns (Customer Name, Customer Email, Customer Age, Customer Gender, etc.) must be dropped and inline PII masked before use.",
+      "label_mappings": [
+        {
+          "original_source_label": "Technical issue / Product setup / Network / Portal login (when relevant to university portal/access)",
+          "uniguide_target_category": "OUT_OF_SCOPE or NEEDS_CLARIFICATION (or EXAMINATION/ACCOUNTS only if portal result/fee payment)",
+          "mapping_explanation": "Conservative mapping applied only after inspecting actual downloaded text and verifying license.",
+          "confidence_or_review_requirement": "review_required",
+          "inclusion_status": "pending_manual_download"
+        },
+        {
+          "original_source_label": "Billing inquiry (payment error / refund query without retail product shipping)",
+          "uniguide_target_category": "ACCOUNTS (only if generic payment language without retail product references)",
+          "mapping_explanation": "Consumer electronics / product cancellations and shipping issues are excluded.",
+          "confidence_or_review_requirement": "review_required",
+          "inclusion_status": "pending_manual_download"
+        }
+      ]
+    }
+  }
+}
