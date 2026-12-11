@@ -1,0 +1,80 @@
+{
+  "sources": {
+    "university_complaints": {
+      "source_id": "university_complaints",
+      "display_name": "University Students Complaints Dataset",
+      "platform": "Hugging Face",
+      "identifier": "alaminxpro/university-students-complaints",
+      "url": "https://huggingface.co/datasets/alaminxpro/university-students-complaints",
+      "reported_records": 332,
+      "reported_splits": {
+        "train": 273,
+        "test": 59
+      },
+      "reported_license": "CC BY 4.0",
+      "license_status": "verified_cc_by_4_0_pending_card_check",
+      "priority": "PRIMARY",
+      "raw_dir": "dataset/raw/university_complaints",
+      "notes": "Primary university complaint dataset with official train/test splits and Complaint_Group_ID for paraphrase leakage prevention."
+    },
+    "student_help": {
+      "source_id": "student_help",
+      "display_name": "Help Classifier Dataset (v2)",
+      "platform": "Hugging Face",
+      "identifier": "King-8/help-request-messages-v2",
+      "url": "https://huggingface.co/datasets/King-8/help-request-messages-v2",
+      "reported_records": 1000,
+      "reported_splits": {},
+      "reported_license": "UNKNOWN - verify dataset card",
+      "license_status": "pending_license_verification",
+      "priority": "SUPPLEMENTARY",
+      "raw_dir": "dataset/raw/student_help",
+      "notes": "Collaborative learning environment dataset, not university administration. Verify license before incorporating into distributable combined dataset."
+    },
+    "banking77": {
+      "source_id": "banking77",
+      "display_name": "BANKING77",
+      "platform": "Hugging Face",
+      "identifier": "PolyAI/banking77",
+      "url": "https://huggingface.co/datasets/PolyAI/banking77",
+      "reported_records": 13083,
+      "reported_splits": {
+        "train": 10003,
+        "test": 3080
+      },
+      "reported_license": "CC BY 4.0",
+      "license_status": "verified_cc_by_4_0_pending_card_check",
+      "priority": "SUPPLEMENTARY_SELECTIVE",
+      "raw_dir": "dataset/raw/banking77",
+      "notes": "Banking-domain intent dataset. Use only selective financial-service language patterns (payment not received, pending transfer, failed transfer, refund not received, unexpected charge). Exclude card/PIN/ATM/cash-specific intents."
+    },
+    "customer_support": {
+      "source_id": "customer_support",
+      "display_name": "Customer Support Ticket Dataset",
+      "platform": "Kaggle",
+      "identifier": "suraj520/customer-support-ticket-dataset",
+      "url": "https://www.kaggle.com/datasets/suraj520/customer-support-ticket-dataset",
+      "reported_records": 8469,
+      "reported_splits": {},
+      "reported_license": "UNKNOWN - check Kaggle page",
+      "license_status": "pending_manual_download_and_license_check",
+      "priority": "SUPPLEMENTARY_SELECTIVE",
+      "raw_dir": "dataset/raw/customer_support",
+      "notes": "Requires manual download if not present locally. Must strip/exclude all PII (customer names, emails, etc.) and only include university-relevant support patterns if license permits."
+    },
+    "uniguide_synthetic": {
+      "source_id": "uniguide_synthetic",
+      "display_name": "UniGuide Custom Synthetic Dataset",
+      "platform": "Local Generation",
+      "identifier": "uniguide-custom-v1",
+      "url": "local://ai-engine/src/create_custom_data.py",
+      "reported_records": null,
+      "reported_splits": {},
+      "reported_license": "Project Internal (UniGuide)",
+      "license_status": "approved_internal_synthetic",
+      "priority": "CUSTOM_CORE",
+      "raw_dir": null,
+      "notes": "Original university-specific examples created for UniGuide across all 9 categories, multi-concern, and unclear/clarification states. Marked is_synthetic=True."
+    }
+  }
+}

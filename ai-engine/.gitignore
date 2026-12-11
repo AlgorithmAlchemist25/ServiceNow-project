@@ -1,0 +1,43 @@
+# Virtual environments
+venv/
+.venv/
+env/
+
+# Python caches
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Environment & credentials (never commit secrets)
+.env
+.env.*
+*.pem
+*.key
+kaggle.json
+
+# Model artifacts (not part of dataset preparation milestone)
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.bin
+*.onnx
+
+# Large raw datasets and Hugging Face / Kaggle caches
+dataset/raw/*/*.csv
+dataset/raw/*/*.parquet
+dataset/raw/*/*.arrow
+dataset/raw/*/*.xlsx
+dataset/raw/*/*.xls
+dataset/raw/*/*.zip
+dataset/raw/*/*.tar.gz
+dataset/raw/**/cache/
+.cache/
+
+# OS / IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.log

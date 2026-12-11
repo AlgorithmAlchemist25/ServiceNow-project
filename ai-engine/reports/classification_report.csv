@@ -1,0 +1,10 @@
+category,train_samples,train_real,train_synthetic,val_samples,val_real,val_synthetic,test_samples,test_real,test_synthetic,val_precision,val_recall,val_f1,test_precision,test_recall,test_f1
+ACADEMIC ADVISING,21,1,20,8,4,4,4,0,4,0.6667,0.5,0.5714,0.6667,1.0,0.8
+ACCOUNTS,47,26,21,11,8,3,10,6,4,0.6875,1.0,0.8148,0.75,0.9,0.8182
+ADMINISTRATION,20,0,20,4,0,4,8,4,4,0.8,1.0,0.8889,0.875,0.875,0.875
+EXAMINATION,22,0,22,10,8,2,8,4,4,1.0,0.6,0.75,0.75,0.375,0.5
+FINANCIAL AID,20,0,20,4,0,4,4,0,4,1.0,0.25,0.4,1.0,0.75,0.8571
+HOSTEL SUPPORT,20,0,20,4,0,4,4,0,4,1.0,1.0,1.0,1.0,1.0,1.0
+LEARNING SUPPORT,19,0,19,4,0,4,5,0,5,0.375,0.75,0.5,1.0,0.6,0.75
+TRANSPORT,20,0,20,8,4,4,4,0,4,1.0,1.0,1.0,1.0,1.0,1.0
+WELLBEING SUPPORT,20,0,20,4,0,4,4,0,4,1.0,0.75,0.8571,0.4286,0.75,0.5455

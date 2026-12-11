@@ -1,0 +1,94 @@
+{
+  "metadata": {
+    "project": "UniGuide - Intelligent Student Support Navigation System",
+    "version": "1.0.0",
+    "policy_note": "University-specific department names and routing rules are configurable placeholders. Human confirmation is required before creating support requests, especially for multi-concern or wellbeing-related messages."
+  },
+  "categories": {
+    "ACADEMIC ADVISING": {
+      "code": "C01",
+      "department": "Academic Office",
+      "description": "Attendance shortage, course registration, academic advising, subject selection, course withdrawal, academic progress.",
+      "requires_human_confirmation": true,
+      "routing_notes": "Verify student program/semester rules configured by the university."
+    },
+    "LEARNING SUPPORT": {
+      "code": "C02",
+      "department": "Learning Support Centre",
+      "description": "Difficulty understanding subjects, learning assistance, study guidance, assignment-related academic guidance.",
+      "requires_human_confirmation": true,
+      "routing_notes": "Academic tutoring and study skill assistance."
+    },
+    "FINANCIAL AID": {
+      "code": "C03",
+      "department": "Scholarship Office",
+      "description": "Scholarship delay, scholarship application, scholarship eligibility, financial aid status, scholarship disbursement.",
+      "requires_human_confirmation": true,
+      "routing_notes": "Distinguish scholarship/aid matters from general fee payments."
+    },
+    "ACCOUNTS": {
+      "code": "C04",
+      "department": "Accounts Office",
+      "description": "Fee payment, payment not updated, fee receipt, outstanding balance, fee-related queries.",
+      "requires_human_confirmation": true,
+      "routing_notes": "Financial ledger, tuition, and fee receipt queries."
+    },
+    "EXAMINATION": {
+      "code": "C05",
+      "department": "Examination Cell",
+      "description": "Hall ticket, exam registration, results, revaluation, exam timetable, examination-related issues.",
+      "requires_human_confirmation": true,
+      "routing_notes": "Controller of Examinations / Examination Cell configurable routing."
+    },
+    "ADMINISTRATION": {
+      "code": "C06",
+      "department": "Administrative Office",
+      "description": "Bonafide certificate, ID card, general administrative requests, official documents, student records.",
+      "requires_human_confirmation": true,
+      "routing_notes": "General student records and administrative certificates."
+    },
+    "HOSTEL SUPPORT": {
+      "code": "C07",
+      "department": "Hostel Office",
+      "description": "Hostel maintenance, room allocation, water supply, hostel facilities, hostel-related complaints.",
+      "requires_human_confirmation": true,
+      "routing_notes": "Residential facilities and warden/hostel office support."
+    },
+    "TRANSPORT": {
+      "code": "C08",
+      "department": "Transport Office",
+      "description": "Bus timing, route issues, bus pass, transport delays, transport facilities.",
+      "requires_human_confirmation": true,
+      "routing_notes": "University shuttle/bus fleet and pass management."
+    },
+    "WELLBEING SUPPORT": {
+      "code": "C09",
+      "department": "Counselling Centre",
+      "description": "Requests for emotional support, stress-related support requests, personal wellbeing assistance, requests to speak with a counsellor.",
+      "requires_human_confirmation": true,
+      "safety_policy": "NEVER diagnose mental health conditions or assess medical/psychological status. Route safely to human support team."
+    }
+  },
+  "handling_states": {
+    "OUT_OF_SCOPE": {
+      "department": "NONE",
+      "description": "Message falls outside the nine supported UniGuide university support categories (e.g., general IT/Wi-Fi not in current scope, unrelated retail/banking queries).",
+      "is_department": false
+    },
+    "UNKNOWN": {
+      "department": "NONE",
+      "description": "Insufficient information or unmapped label requiring manual inspection.",
+      "is_department": false
+    },
+    "NEEDS_CLARIFICATION": {
+      "department": "NONE",
+      "description": "Vague, incomplete, or ambiguous student message requiring follow-up clarification questions.",
+      "is_department": false
+    },
+    "MULTI_CONCERN": {
+      "department": "MULTIPLE",
+      "description": "Message contains two or more independent concerns spanning one or more departments. Must be decomposed and confirmed by the student.",
+      "is_department": false
+    }
+  }
+}
