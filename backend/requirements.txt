@@ -1,0 +1,8 @@
+
+fastapi
+uvicorn[standard]
+scikit-learn==1.7.2
+joblib==1.6.0
+pydantic==2.14.4
+numpy>=1.24.0
+psycopg[binary]==24.3.1
