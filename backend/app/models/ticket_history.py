@@ -1,6 +1,5 @@
 from sqlalchemy import (
-    Column, Integer, String, Text,
-    ForeignKey, DateTime, func
+    Boolean, Column, DateTime, ForeignKey, Integer, String, Text, func, true,
 )
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -28,6 +27,8 @@ class TicketHistory(Base):
     new_state = Column(String, nullable=False)
 
     note = Column(Text, nullable=True)
+    # Internal by default; student-created public notes opt in explicitly.
+    is_internal = Column(Boolean, default=True, server_default=true(), nullable=False)
 
     created_at = Column(
         DateTime(timezone=True),

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoutButton, RequireRole } from "../SessionProvider";
 
 export default function AdminLayout({
   children,
@@ -24,24 +25,26 @@ export default function AdminLayout({
           </Link>
 
           <Link
+            href="/admin/manage"
+            className="hover:text-[#DDF477] transition"
+          >
+            Management
+          </Link>
+
+          <Link
             href="/admin/rules"
             className="hover:text-[#DDF477] transition"
           >
             Routing Rules
           </Link>
 
-          <Link
-            href="/"
-            className="hover:text-[#DDF477] transition"
-          >
-            Logout
-          </Link>
+          <LogoutButton className="hover:text-[#DDF477] transition" />
 
         </div>
       </nav>
 
       <main>
-        {children}
+        <RequireRole role="ADMIN">{children}</RequireRole>
       </main>
 
     </div>

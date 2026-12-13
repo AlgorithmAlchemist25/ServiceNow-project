@@ -55,6 +55,13 @@ class Ticket(Base):
         nullable=True
     )
 
+    submission_id = Column(
+        UUID(as_uuid=True),
+        ForeignKey("ticket_submissions.id"),
+        nullable=True,
+        index=True,
+    )
+
     priority = Column(String, default="NORMAL", nullable=False)
     status = Column(String, default="SUBMITTED", nullable=False)
 

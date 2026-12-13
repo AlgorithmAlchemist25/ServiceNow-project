@@ -1,11 +1,12 @@
-
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query
+from fastapi import APIRouter, Depends, HTTPException, Query, status
 from pydantic import BaseModel, Field
+from sqlalchemy import func, or_, update
 from sqlalchemy.orm import Session
 
 from app.database import get_db
+from app.dependencies.auth import get_staff_profile_for_user, require_roles
 from app.models import (
     User,
     StaffProfile,
@@ -16,8 +17,11 @@ from app.models import (
     TicketMessage,
     Attachment,
 )
-
-from app.services.supabase_storage import supabase, STORAGE_BUCKET
+from app.services.supabase_storage import (
+    StorageConfigurationError,
+    supabase,
+    STORAGE_BUCKET,
+)
 
 
 router = APIRouter(
@@ -25,10 +29,6 @@ router = APIRouter(
     tags=["Staff"]
 )
 
-
-# --------------------------------------------------
-# REQUEST SCHEMAS
-# --------------------------------------------------
 
 class TicketAssignmentRequest(BaseModel):
     assigned_staff_id: int = Field(gt=0)
@@ -38,118 +38,154 @@ class TicketStatusUpdateRequest(BaseModel):
     status: str
     note: str | None = None
 
+
 class TicketMessageRequest(BaseModel):
     message: str = Field(min_length=1, max_length=5000)
-    is_internal: bool = False
+    is_internal: bool = True
 
 
-# --------------------------------------------------
-# HELPER: VERIFY STAFF OR ADMIN
-# --------------------------------------------------
-
-def get_active_staff_user(user_id: UUID, db: Session):
-    user = db.query(User).filter(
-        User.id == user_id,
-        User.is_active.is_(True)
-    ).first()
-
-    if not user:
-        raise HTTPException(
-            status_code=404,
-            detail="Active user not found."
-        )
-
-    if user.role not in ["STAFF", "ADMIN"]:
-        raise HTTPException(
-            status_code=403,
-            detail="Only staff members and admins can access this endpoint."
-        )
-
-    return user
+def _enforce_staff_assigned_access(
+    current_user: User,
+    ticket: Ticket,
+    db: Session,
+    action_label: str,
+) -> None:
+    """Enforce that STAFF can only operate on tickets assigned to them; ADMIN bypasses."""
+    if current_user.role == "STAFF":
+        staff_profile = get_staff_profile_for_user(current_user, db)
+        if ticket.department_id != staff_profile.department_id:
+            raise HTTPException(
+                status_code=403,
+                detail=f"You can only {action_label} tickets in your current department."
+            )
+        if ticket.assigned_staff_id != staff_profile.id:
+            raise HTTPException(
+                status_code=403,
+                detail=f"You can only {action_label} tickets assigned to you."
+            )
 
 
 # --------------------------------------------------
 # 1. GET STAFF TICKET QUEUE
 # --------------------------------------------------
 
+@router.get("/me")
+def get_staff_profile(
+    current_user: User = Depends(require_roles("STAFF")),
+    db: Session = Depends(get_db),
+):
+    profile = get_staff_profile_for_user(current_user, db)
+    department = db.query(Department).filter(Department.id == profile.department_id).first()
+    return {
+        "user": {"id": str(current_user.id), "email": current_user.email, "full_name": current_user.full_name, "role": current_user.role},
+        "staff_profile_id": profile.id,
+        "department": {"id": department.id, "name": department.name} if department else None,
+        "is_available": profile.is_available,
+    }
+
+
 @router.get("/tickets")
 def get_staff_tickets(
-    user_id: UUID,
-    status: str | None = Query(default=None),
-    priority: str | None = Query(default=None),
-    db: Session = Depends(get_db)
+    status_filter: str | None = Query(default=None, alias="status"),
+    priority: str | None = None,
+    q: str | None = Query(default=None, max_length=150),
+    assigned: bool | None = None,
+    offset: int = 0,
+    limit: int = 50,
+    current_user: User = Depends(require_roles("STAFF", "ADMIN")),
+    db: Session = Depends(get_db),
 ):
-    user = get_active_staff_user(user_id, db)
-
+    if offset < 0 or not 1 <= limit <= 100:
+        raise HTTPException(status_code=422, detail="Invalid pagination values.")
     query = (
         db.query(Ticket, ConcernCategory, Department, User)
-        .join(
-            ConcernCategory,
-            Ticket.category_id == ConcernCategory.id
-        )
-        .outerjoin(
-            Department,
-            Ticket.department_id == Department.id
-        )
-        .join(
-            User,
-            Ticket.student_id == User.id
-        )
+        .join(ConcernCategory, Ticket.category_id == ConcernCategory.id)
+        .outerjoin(Department, Ticket.department_id == Department.id)
+        .join(User, Ticket.student_id == User.id)
     )
-
-    if user.role == "STAFF":
-        staff_profile = db.query(StaffProfile).filter(
-            StaffProfile.user_id == user.id
-        ).first()
-
-        if not staff_profile:
-            raise HTTPException(
-                status_code=403,
-                detail="Staff profile not found."
-            )
-
-        query = query.filter(
-            Ticket.department_id == staff_profile.department_id
-        )
-
-    if status:
-        query = query.filter(
-            Ticket.status == status.strip().upper()
-        )
-
+    if current_user.role == "STAFF":
+        profile = get_staff_profile_for_user(current_user, db)
+        query = query.filter(Ticket.department_id == profile.department_id)
+        if assigned is True:
+            query = query.filter(Ticket.assigned_staff_id == profile.id)
+        elif assigned is False:
+            query = query.filter(Ticket.assigned_staff_id.is_(None))
+    elif assigned is not None:
+        query = query.filter(Ticket.assigned_staff_id.is_not(None) if assigned else Ticket.assigned_staff_id.is_(None))
+    if status_filter:
+        value = status_filter.strip().upper()
+        if value not in {"SUBMITTED", "IN_PROGRESS", "WAITING_FOR_STUDENT", "RESOLVED", "REJECTED"}:
+            raise HTTPException(status_code=422, detail="Invalid ticket status filter.")
+        query = query.filter(Ticket.status == value)
     if priority:
-        query = query.filter(
-            Ticket.priority == priority.strip().upper()
-        )
+        value = priority.strip().upper()
+        if value not in {"LOW", "NORMAL", "HIGH", "URGENT"}:
+            raise HTTPException(status_code=422, detail="Invalid ticket priority filter.")
+        query = query.filter(Ticket.priority == value)
+    if q and q.strip():
+        term = f"%{q.strip().lower()}%"
+        query = query.filter(or_(func.lower(Ticket.ticket_number).like(term), func.lower(User.full_name).like(term), func.lower(User.email).like(term), func.lower(Ticket.description).like(term)))
+    total = query.count()
+    results = query.order_by(Ticket.created_at.desc()).offset(offset).limit(limit).all()
+    items = [{
+        "ticket_id": str(ticket.id),
+        "ticket_number": ticket.ticket_number,
+        "student_id": str(ticket.student_id),
+        "student_name": student.full_name,
+        "student_email": student.email,
+        "description": ticket.description,
+        "category": category.code,
+        "category_label": category.label,
+        "department_id": ticket.department_id,
+        "department_name": department.name if department else None,
+        "assigned_staff_id": ticket.assigned_staff_id,
+        "priority": ticket.priority,
+        "status": ticket.status,
+        "ai_confidence": ticket.ai_confidence,
+        "created_at": ticket.created_at.isoformat() if ticket.created_at else None,
+    } for ticket, category, department, student in results]
+    return {"items": items, "total": total, "offset": offset, "limit": limit}
 
-    results = query.order_by(
-        Ticket.created_at.desc()
-    ).all()
 
-    return [
-        {
-            "ticket_id": str(ticket.id),
-            "ticket_number": ticket.ticket_number,
-            "student_id": str(ticket.student_id),
-            "student_name": student.full_name,
-            "student_email": student.email,
-            "description": ticket.description,
-            "category": category.code,
-            "department_id": ticket.department_id,
-            "department_name": (
-                department.name if department else None
-            ),
-            "assigned_staff_id": ticket.assigned_staff_id,
-            "priority": ticket.priority,
-            "status": ticket.status,
-            "ai_confidence": ticket.ai_confidence,
-            "created_at": (
-                ticket.created_at.isoformat()
-                if ticket.created_at else None
-            )
-        }
-        for ticket, category, department, student in results
-    ]
+@router.post("/tickets/{ticket_id}/claim", status_code=status.HTTP_200_OK)
+def claim_ticket(
+    ticket_id: UUID,
+    current_user: User = Depends(require_roles("STAFF")),
+    db: Session = Depends(get_db),
+):
+    """Atomically claim an unassigned ticket in the staff member's department."""
+    profile = get_staff_profile_for_user(current_user, db)
+    if not profile.is_available or not current_user.is_active:
+        raise HTTPException(status_code=403, detail="This staff account is not available to claim tickets.")
+    statement = update(Ticket).where(
+        Ticket.id == ticket_id,
+        Ticket.department_id == profile.department_id,
+        Ticket.assigned_staff_id.is_(None),
+    ).values(assigned_staff_id=profile.id, updated_at=func.now())
+    result = db.execute(statement)
+    if result.rowcount != 1:
+        db.rollback()
+        ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+        if ticket is None:
+            raise HTTPException(status_code=404, detail="Ticket not found.")
+        if ticket.department_id != profile.department_id:
+            raise HTTPException(status_code=403, detail="You cannot claim tickets outside your department.")
+        raise HTTPException(status_code=409, detail="This ticket has already been claimed or is no longer available.")
+    ticket = db.query(Ticket).filter(Ticket.id == ticket_id).first()
+    db.add(TicketHistory(
+        ticket_id=ticket.id,
+        actor_user_id=current_user.id,
+        previous_state="UNASSIGNED",
+        new_state=str(profile.id),
+        note=f"Ticket claimed by staff profile {profile.id}.",
+        is_internal=True,
+    ))
+    try:
+        db.commit()
+    except Exception as exc:
+        db.rollback()
+        raise HTTPException(status_code=500, detail="Could not claim ticket.") from exc
+    return {"ticket_id": str(ticket.id), "ticket_number": ticket.ticket_number, "assigned_staff_id": profile.id, "status": ticket.status}
 
 
 # --------------------------------------------------
@@ -160,11 +196,9 @@ def get_staff_tickets(
 def assign_ticket(
     ticket_id: UUID,
     payload: TicketAssignmentRequest,
-    user_id: UUID,
+    current_user: User = Depends(require_roles("STAFF", "ADMIN")),
     db: Session = Depends(get_db)
 ):
-    user = get_active_staff_user(user_id, db)
-
     ticket = db.query(Ticket).filter(
         Ticket.id == ticket_id
     ).first()
@@ -175,33 +209,37 @@ def assign_ticket(
             detail="Ticket not found."
         )
 
-    if user.role == "STAFF":
-        requester_profile = db.query(StaffProfile).filter(
-            StaffProfile.user_id == user.id
-        ).first()
-
-        if not requester_profile:
-            raise HTTPException(
-                status_code=403,
-                detail="Staff profile not found."
-            )
-
+    requester_profile = None
+    if current_user.role == "STAFF":
+        requester_profile = get_staff_profile_for_user(current_user, db)
+        if payload.assigned_staff_id != requester_profile.id:
+            raise HTTPException(status_code=403, detail="Staff may claim tickets only for themselves.")
+        if ticket.assigned_staff_id not in {None, requester_profile.id}:
+            raise HTTPException(status_code=409, detail="This ticket is already assigned to another staff member.")
         if ticket.department_id != requester_profile.department_id:
             raise HTTPException(
                 status_code=403,
                 detail="You cannot assign tickets outside your department."
             )
 
-    target_staff = db.query(StaffProfile).filter(
-        StaffProfile.id == payload.assigned_staff_id,
-        StaffProfile.is_available.is_(True)
-    ).first()
+    target_row = (
+        db.query(StaffProfile, User)
+        .join(User, StaffProfile.user_id == User.id)
+        .filter(
+            StaffProfile.id == payload.assigned_staff_id,
+            StaffProfile.is_available.is_(True),
+            User.is_active.is_(True),
+        )
+        .first()
+    )
 
-    if not target_staff:
+    if not target_row:
         raise HTTPException(
             status_code=404,
-            detail="Available staff member not found."
+            detail="Available active staff member not found."
         )
+
+    target_staff, _ = target_row
 
     if target_staff.department_id != ticket.department_id:
         raise HTTPException(
@@ -210,19 +248,29 @@ def assign_ticket(
         )
 
     previous_staff_id = ticket.assigned_staff_id
-
-    ticket.assigned_staff_id = target_staff.id
+    if requester_profile is not None and previous_staff_id is None:
+        claimed = db.execute(update(Ticket).where(
+            Ticket.id == ticket.id,
+            Ticket.assigned_staff_id.is_(None),
+            Ticket.department_id == requester_profile.department_id,
+        ).values(assigned_staff_id=target_staff.id, updated_at=func.now()))
+        if claimed.rowcount != 1:
+            db.rollback()
+            raise HTTPException(status_code=409, detail="This ticket has already been claimed.")
+    else:
+        ticket.assigned_staff_id = target_staff.id
 
     history = TicketHistory(
         ticket_id=ticket.id,
-        actor_user_id=user.id,
+        actor_user_id=current_user.id,
         previous_state=(
             str(previous_staff_id)
             if previous_staff_id is not None
             else "UNASSIGNED"
         ),
         new_state=str(target_staff.id),
-        note=f"Ticket assigned to staff profile {target_staff.id}."
+        note=f"Ticket assigned to staff profile {target_staff.id}.",
+        is_internal=True,
     )
 
     db.add(history)
@@ -230,12 +278,12 @@ def assign_ticket(
     try:
         db.commit()
         db.refresh(ticket)
-    except Exception:
+    except Exception as exc:
         db.rollback()
         raise HTTPException(
             status_code=500,
             detail="Could not assign ticket."
-        )
+        ) from exc
 
     return {
         "message": "Ticket assigned successfully.",
@@ -255,28 +303,23 @@ def assign_ticket(
 def update_ticket_status(
     ticket_id: UUID,
     payload: TicketStatusUpdateRequest,
-    user_id: UUID,
+    current_user: User = Depends(require_roles("STAFF", "ADMIN")),
     db: Session = Depends(get_db)
 ):
     allowed_transitions = {
-        "SUBMITTED": ["IN_PROGRESS"],
-        "IN_PROGRESS": ["RESOLVED", "REJECTED"],
+        "SUBMITTED": {"IN_PROGRESS", "REJECTED"},
+        "IN_PROGRESS": {"WAITING_FOR_STUDENT", "RESOLVED", "REJECTED"},
+        "WAITING_FOR_STUDENT": {"IN_PROGRESS", "RESOLVED", "REJECTED"},
+        "RESOLVED": set(),
+        "REJECTED": set(),
     }
 
     new_status = payload.status.strip().upper()
-
-    if new_status not in [
-        "SUBMITTED",
-        "IN_PROGRESS",
-        "RESOLVED",
-        "REJECTED"
-    ]:
+    if new_status not in allowed_transitions:
         raise HTTPException(
             status_code=400,
             detail="Invalid ticket status."
         )
-
-    user = get_active_staff_user(user_id, db)
 
     ticket = db.query(Ticket).filter(
         Ticket.id == ticket_id
@@ -288,39 +331,27 @@ def update_ticket_status(
             detail="Ticket not found."
         )
 
-    if user.role == "STAFF":
-        staff_profile = db.query(StaffProfile).filter(
-            StaffProfile.user_id == user.id
-        ).first()
-
-        if not staff_profile:
-            raise HTTPException(
-                status_code=403,
-                detail="Staff profile not found."
-            )
-
-        if ticket.assigned_staff_id != staff_profile.id:
-            raise HTTPException(
-                status_code=403,
-                detail="You can only update tickets assigned to you."
-            )
+    _enforce_staff_assigned_access(current_user, ticket, db, "update")
 
     previous_status = ticket.status
-
-    if new_status not in allowed_transitions.get(previous_status, []):
+    if new_status not in allowed_transitions.get(previous_status, set()):
         raise HTTPException(
             status_code=400,
             detail=f"Cannot change status from {previous_status} to {new_status}."
         )
 
+    if new_status == "RESOLVED" and not (payload.note or "").strip():
+        raise HTTPException(status_code=422, detail="A resolution note is required.")
+
     ticket.status = new_status
 
     history = TicketHistory(
         ticket_id=ticket.id,
-        actor_user_id=user.id,
+        actor_user_id=current_user.id,
         previous_state=previous_status,
         new_state=new_status,
-        note=payload.note or f"Status changed to {new_status}."
+        note=payload.note or f"Status changed to {new_status}.",
+        is_internal=True,
     )
 
     db.add(history)
@@ -328,12 +359,12 @@ def update_ticket_status(
     try:
         db.commit()
         db.refresh(ticket)
-    except Exception:
+    except Exception as exc:
         db.rollback()
         raise HTTPException(
             status_code=500,
             detail="Could not update ticket status."
-        )
+        ) from exc
 
     return {
         "message": "Ticket status updated successfully.",
@@ -351,11 +382,9 @@ def update_ticket_status(
 @router.get("/tickets/{ticket_id}")
 def get_staff_ticket_details(
     ticket_id: UUID,
-    user_id: UUID,
+    current_user: User = Depends(require_roles("STAFF", "ADMIN")),
     db: Session = Depends(get_db)
 ):
-    user = get_active_staff_user(user_id, db)
-
     result = (
         db.query(Ticket, ConcernCategory, Department, User)
         .join(
@@ -381,28 +410,9 @@ def get_staff_ticket_details(
         )
 
     ticket, category, department, student = result
+    _enforce_staff_assigned_access(current_user, ticket, db, "view")
 
-    # Staff can only view tickets assigned to themselves.
-    if user.role == "STAFF":
-        staff_profile = db.query(StaffProfile).filter(
-            StaffProfile.user_id == user.id
-        ).first()
-
-        if not staff_profile:
-            raise HTTPException(
-                status_code=403,
-                detail="Staff profile not found."
-            )
-
-        if ticket.assigned_staff_id != staff_profile.id:
-            raise HTTPException(
-                status_code=403,
-                detail="You can only view tickets assigned to you."
-            )
-
-    # Assigned staff information
     assigned_staff = None
-
     if ticket.assigned_staff_id is not None:
         assigned_profile = db.query(StaffProfile).filter(
             StaffProfile.id == ticket.assigned_staff_id
@@ -421,7 +431,6 @@ def get_staff_ticket_details(
                     "email": assigned_user.email
                 }
 
-    # Ticket history
     history_records = db.query(TicketHistory).filter(
         TicketHistory.ticket_id == ticket.id
     ).order_by(
@@ -433,6 +442,7 @@ def get_staff_ticket_details(
             "previous_state": record.previous_state,
             "new_state": record.new_state,
             "note": record.note,
+            "is_internal": record.is_internal,
             "created_at": (
                 record.created_at.isoformat()
                 if record.created_at else None
@@ -441,7 +451,6 @@ def get_staff_ticket_details(
         for record in history_records
     ]
 
-    # Messages, including internal staff notes.
     message_records = (
         db.query(TicketMessage, User)
         .join(
@@ -469,7 +478,6 @@ def get_staff_ticket_details(
         for message, sender in message_records
     ]
 
-    # Attachment metadata only; storage remains private.
     attachment_records = db.query(Attachment).filter(
         Attachment.ticket_id == ticket.id
     ).order_by(
@@ -494,42 +502,33 @@ def get_staff_ticket_details(
     return {
         "ticket_id": str(ticket.id),
         "ticket_number": ticket.ticket_number,
-
         "student": {
             "student_id": str(student.id),
             "name": student.full_name,
             "email": student.email,
             "university_identifier": student.university_identifier
         },
-
         "description": ticket.description,
-
         "category": {
             "category_id": category.id,
             "code": category.code
         },
-
         "department": {
             "department_id": department.id,
             "name": department.name
         } if department else None,
-
         "assigned_staff": assigned_staff,
-
         "priority": ticket.priority,
         "status": ticket.status,
         "ai_confidence": ticket.ai_confidence,
-
         "created_at": (
             ticket.created_at.isoformat()
             if ticket.created_at else None
         ),
-
         "updated_at": (
             ticket.updated_at.isoformat()
             if ticket.updated_at else None
         ),
-
         "history": history,
         "messages": messages,
         "attachments": attachments
@@ -543,11 +542,9 @@ def get_staff_ticket_details(
 @router.get("/tickets/{ticket_id}/messages")
 def get_ticket_messages(
     ticket_id: UUID,
-    user_id: UUID,
+    current_user: User = Depends(require_roles("STAFF", "ADMIN")),
     db: Session = Depends(get_db)
 ):
-    user = get_active_staff_user(user_id, db)
-
     ticket = db.query(Ticket).filter(
         Ticket.id == ticket_id
     ).first()
@@ -558,23 +555,7 @@ def get_ticket_messages(
             detail="Ticket not found."
         )
 
-    # Staff can only access tickets assigned to them
-    if user.role == "STAFF":
-        staff_profile = db.query(StaffProfile).filter(
-            StaffProfile.user_id == user.id
-        ).first()
-
-        if not staff_profile:
-            raise HTTPException(
-                status_code=403,
-                detail="Staff profile not found."
-            )
-
-        if ticket.assigned_staff_id != staff_profile.id:
-            raise HTTPException(
-                status_code=403,
-                detail="You can only access messages of tickets assigned to you."
-            )
+    _enforce_staff_assigned_access(current_user, ticket, db, "access messages of")
 
     results = (
         db.query(TicketMessage, User)
@@ -616,11 +597,9 @@ def get_ticket_messages(
 def create_ticket_message(
     ticket_id: UUID,
     payload: TicketMessageRequest,
-    user_id: UUID,
+    current_user: User = Depends(require_roles("STAFF", "ADMIN")),
     db: Session = Depends(get_db)
 ):
-    user = get_active_staff_user(user_id, db)
-
     ticket = db.query(Ticket).filter(
         Ticket.id == ticket_id
     ).first()
@@ -631,26 +610,9 @@ def create_ticket_message(
             detail="Ticket not found."
         )
 
-    # Staff can only message on tickets assigned to them
-    if user.role == "STAFF":
-        staff_profile = db.query(StaffProfile).filter(
-            StaffProfile.user_id == user.id
-        ).first()
-
-        if not staff_profile:
-            raise HTTPException(
-                status_code=403,
-                detail="Staff profile not found."
-            )
-
-        if ticket.assigned_staff_id != staff_profile.id:
-            raise HTTPException(
-                status_code=403,
-                detail="You can only message on tickets assigned to you."
-            )
+    _enforce_staff_assigned_access(current_user, ticket, db, "message on")
 
     message_text = payload.message.strip()
-
     if not message_text:
         raise HTTPException(
             status_code=400,
@@ -659,7 +621,7 @@ def create_ticket_message(
 
     new_message = TicketMessage(
         ticket_id=ticket.id,
-        sender_id=user.id,
+        sender_id=current_user.id,
         message=message_text,
         is_internal=payload.is_internal
     )
@@ -669,19 +631,19 @@ def create_ticket_message(
     try:
         db.commit()
         db.refresh(new_message)
-    except Exception:
+    except Exception as exc:
         db.rollback()
         raise HTTPException(
             status_code=500,
             detail="Could not send ticket message."
-        )
+        ) from exc
 
     return {
         "message": "Ticket message created successfully.",
         "ticket_id": str(ticket.id),
         "message_id": new_message.id,
-        "sender_id": str(user.id),
-        "sender_name": user.full_name,
+        "sender_id": str(current_user.id),
+        "sender_name": current_user.full_name,
         "message_content": new_message.message,
         "is_internal": new_message.is_internal,
         "visibility": (
@@ -692,6 +654,8 @@ def create_ticket_message(
             if new_message.created_at else None
         )
     }
+
+
 # --------------------------------------------------
 # 7. DOWNLOAD TICKET ATTACHMENT
 # --------------------------------------------------
@@ -700,13 +664,9 @@ def create_ticket_message(
 def download_ticket_attachment(
     ticket_id: UUID,
     attachment_id: int,
-    user_id: UUID,
+    current_user: User = Depends(require_roles("STAFF", "ADMIN")),
     db: Session = Depends(get_db)
 ):
-    # 1. Verify staff/admin identity.
-    user = get_active_staff_user(user_id, db)
-
-    # 2. Find the ticket.
     ticket = db.query(Ticket).filter(
         Ticket.id == ticket_id
     ).first()
@@ -717,25 +677,8 @@ def download_ticket_attachment(
             detail="Ticket not found."
         )
 
-    # 3. Staff can only access tickets assigned to them.
-    if user.role == "STAFF":
-        staff_profile = db.query(StaffProfile).filter(
-            StaffProfile.user_id == user.id
-        ).first()
+    _enforce_staff_assigned_access(current_user, ticket, db, "download attachments from")
 
-        if not staff_profile:
-            raise HTTPException(
-                status_code=403,
-                detail="Staff profile not found."
-            )
-
-        if ticket.assigned_staff_id != staff_profile.id:
-            raise HTTPException(
-                status_code=403,
-                detail="You can only download attachments from tickets assigned to you."
-            )
-
-    # 4. Verify that the attachment belongs to this ticket.
     attachment = db.query(Attachment).filter(
         Attachment.id == attachment_id,
         Attachment.ticket_id == ticket.id
@@ -747,18 +690,19 @@ def download_ticket_attachment(
             detail="Attachment not found."
         )
 
-    # 5. Generate a temporary signed URL.
     try:
         result = supabase.storage.from_(STORAGE_BUCKET).create_signed_url(
             attachment.storage_path,
             300
         )
-
         signed_url = result.get("signedURL") or result.get("signedUrl")
-
         if not signed_url:
             raise RuntimeError("Supabase did not return a signed URL.")
-
+    except StorageConfigurationError as error:
+        raise HTTPException(
+            status_code=503,
+            detail=str(error),
+        ) from error
     except Exception as error:
         raise HTTPException(
             status_code=500,

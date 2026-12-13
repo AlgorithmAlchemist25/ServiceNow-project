@@ -1,36 +1,59 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# UniGuide Student Support Portal
 
-## Getting Started
+UniGuide is a student support triage portal with a Next.js frontend, FastAPI backend, PostgreSQL/Supabase database, private Supabase file storage, and a reusable scikit-learn triage service.
 
-First, run the development server:
+The application includes backend-managed JWT authentication, role and department authorization, AI-assisted concern analysis, explicit student confirmation before ticket creation, linked tickets for multiple concerns, staff workflows, administration, and feedback.
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+## Important limitation
+
+Public student registration is intentionally disabled. This repository has no university SSO, authoritative student roster verification, or approved email verification provider. Existing students also need individual identity verification before they can sign in. Do not bypass this gate by setting all student records verified.
+
+## Local development
+
+1. Open a PowerShell terminal at the repository root and start the backend with an isolated SQLite database:
+
+   ```powershell
+   Set-Location backend
+   $env:DATABASE_URL = 'sqlite:///./uniguide_local.db'
+   $env:JWT_SECRET_KEY = 'local-dev-only-change-this-to-a-random-value-123456'
+   $env:APP_ENV = 'development'
+   $env:CORS_ALLOWED_ORIGINS = 'http://localhost:3000'
+   .\venv\Scripts\python.exe -m alembic upgrade head
+   .\venv\Scripts\python.exe -m app.seed_data
+   .\venv\Scripts\python.exe -m uvicorn app.main:app --reload
+   ```
+
+2. In a separate terminal at the repository root, start the frontend:
+
+   ```powershell
+   npm ci
+   $env:NEXT_PUBLIC_API_BASE_URL = 'http://localhost:8000'
+   npm run dev
+   ```
+
+3. Open `http://localhost:3000`. API documentation is at `http://localhost:8000/docs`.
+
+Detailed setup, API, security, migration, and testing notes are in [`docs/`](docs/).
+
+## Checks
+
+From the repository root:
+
+```powershell
+npm test
+npm exec -- tsc --noEmit
+npm run lint
+npm run build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+From `backend`:
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```powershell
+.\venv\Scripts\python.exe -m pytest tests -q
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+AI test and authentic training-data requirements are documented in [AI engine setup](docs/ai-engine-setup.md) and [Known limitations](docs/known-limitations.md).
 
-## Learn More
+## Deployment status
 
-To learn more about Next.js, take a look at the following resources:
-
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
-
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
-
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+The repository is prepared for controlled deployment review, but is **not production-ready** until university identity verification is implemented, shared Redis rate limiting is configured, the live PostgreSQL migration lineage is reviewed and rehearsed on a disposable copy, production secrets and CORS are configured, and private storage is validated. No production migration or deployment was performed.

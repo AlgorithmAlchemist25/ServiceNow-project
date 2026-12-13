@@ -1,7 +1,5 @@
-
 from sqlalchemy import (
-    Column, Integer, Text, Boolean,
-    ForeignKey, DateTime, func
+    Boolean, Column, DateTime, ForeignKey, Integer, Text, func, true,
 )
 from sqlalchemy.dialects.postgresql import UUID
 
@@ -28,8 +26,8 @@ class TicketMessage(Base):
 
     message = Column(Text, nullable=False)
 
-    # False = visible to the student; True = internal staff note.
-    is_internal = Column(Boolean, default=False, nullable=False)
+    # Internal by default; staff must explicitly opt in to a public reply.
+    is_internal = Column(Boolean, default=True, server_default=true(), nullable=False)
 
     created_at = Column(
         DateTime(timezone=True),

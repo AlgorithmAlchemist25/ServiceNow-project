@@ -25,6 +25,8 @@ kaggle.json
 *.onnx
 
 # Large raw datasets and Hugging Face / Kaggle caches
+dataset/raw/
+dataset/processed/
 dataset/raw/*/*.csv
 dataset/raw/*/*.parquet
 dataset/raw/*/*.arrow

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { LogoutButton, RequireRole } from "../SessionProvider";
 
 export default function StaffLayout({
   children,
@@ -21,17 +22,12 @@ export default function StaffLayout({
             Staff Dashboard
           </Link>
 
-          <Link
-            href="/"
-            className="hover:text-[#DDF477] transition"
-          >
-            Logout
-          </Link>
+          <LogoutButton className="hover:text-[#DDF477] transition" />
         </div>
       </nav>
 
       <main>
-        {children}
+        <RequireRole role="STAFF">{children}</RequireRole>
       </main>
 
     </div>
