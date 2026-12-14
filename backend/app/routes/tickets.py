@@ -265,7 +265,12 @@ def create_ticket(
         raise
     except Exception as exc:
         db.rollback()
-        raise HTTPException(status_code=500, detail="Could not create the confirmed ticket submission.") from exc
+        import logging
+        logging.exception("Ticket creation failed")
+        raise HTTPException(
+            status_code=500,
+            detail="Could not create the confirmed ticket submission."
+        ) from exc
 
 
 def _submission_response(submission: TicketSubmission, rows: list[tuple[Ticket, ConcernCategory, Department | None]]) -> dict:
